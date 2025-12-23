@@ -103,6 +103,118 @@ defmodule CallRecorder.Calls do
     |> Repo.get!(id)
   end
 
+  @doc """
+  Lists calls with filtering and search options.
+  Supports: phone_number, status, date_from, date_to, search_text
+  """
+  def list_calls_filtered(filters \\ %{}) do
+    Call
+    |> apply_phone_filter(filters)
+    |> apply_status_filter(filters)
+    |> apply_date_filter(filters)
+    |> apply_text_search(filters)
+    |> order_by([c], desc: c.inserted_at)
+    |> preload([:recordings, :transcript, :summary])
+    |> Repo.all()
+  end
+
+  defp apply_phone_filter(query, %{phone_number: phone}) when phone != "" and not is_nil(phone) do
+    phone_pattern = "%#{phone}%"
+    where(query, [c], ilike(c.from_number, ^phone_pattern) or ilike(c.to_number, ^phone_pattern))
+  end
+
+  defp apply_phone_filter(query, _), do: query
+
+  defp apply_status_filter(query, %{status: status}) when status != "" and not is_nil(status) do
+    where(query, [c], c.status == ^status)
+  end
+
+  defp apply_status_filter(query, _), do: query
+
+  defp apply_date_filter(query, filters) do
+    query
+    |> maybe_apply_date_from(filters)
+    |> maybe_apply_date_to(filters)
+  end
+
+  defp maybe_apply_date_from(query, %{date_from: date}) when not is_nil(date) and date != "" do
+    {:ok, date} = Date.from_iso8601(date)
+    {:ok, datetime} = DateTime.new(date, ~T[00:00:00], "Etc/UTC")
+    where(query, [c], c.inserted_at >= ^datetime)
+  end
+
+  defp maybe_apply_date_from(query, _), do: query
+
+  defp maybe_apply_date_to(query, %{date_to: date}) when not is_nil(date) and date != "" do
+    {:ok, date} = Date.from_iso8601(date)
+    {:ok, datetime} = DateTime.new(date, ~T[23:59:59], "Etc/UTC")
+    where(query, [c], c.inserted_at <= ^datetime)
+  end
+
+  defp maybe_apply_date_to(query, _), do: query
+
+  defp apply_text_search(query, %{search_text: text}) when text != "" and not is_nil(text) do
+    text_pattern = "%#{text}%"
+
+    query
+    |> join(:left, [c], t in assoc(c, :transcript), as: :transcript)
+    |> join(:left, [c], s in assoc(c, :summary), as: :summary)
+    |> where(
+      [c, transcript: t, summary: s],
+      ilike(t.full_text, ^text_pattern) or ilike(s.summary_text, ^text_pattern)
+    )
+  end
+
+  defp apply_text_search(query, _), do: query
+
+  @doc """
+  Returns dashboard statistics for calls.
+  """
+  def get_call_statistics do
+    total = Repo.aggregate(Call, :count, :id)
+
+    status_counts =
+      Call
+      |> group_by([c], c.status)
+      |> select([c], {c.status, count(c.id)})
+      |> Repo.all()
+      |> Map.new()
+
+    today_start =
+      Date.utc_today()
+      |> DateTime.new!(~T[00:00:00], "Etc/UTC")
+
+    today_count =
+      Call
+      |> where([c], c.inserted_at >= ^today_start)
+      |> Repo.aggregate(:count, :id)
+
+    %{
+      total: total,
+      today: today_count,
+      completed: Map.get(status_counts, "completed", 0),
+      pending: Map.get(status_counts, "pending", 0),
+      failed: count_failed_statuses(status_counts)
+    }
+  end
+
+  defp count_failed_statuses(status_counts) do
+    ~w(failed download_failed transcription_failed summarization_failed)
+    |> Enum.map(&Map.get(status_counts, &1, 0))
+    |> Enum.sum()
+  end
+
+  @doc """
+  Returns the most recent calls for dashboard display.
+  """
+  def recent_calls(limit \\ 5) do
+    Call
+    |> order_by([c], desc: c.inserted_at)
+    |> limit(^limit)
+    |> preload([:summary])
+    |> Repo.all()
+  end
+
   # =========================================
   # STATUS UPDATES
   # =========================================

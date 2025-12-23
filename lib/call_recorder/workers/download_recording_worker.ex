@@ -23,10 +23,11 @@ defmodule CallRecorder.Workers.DownloadRecordingWorker do
     case download_recording(recording) do
       {:ok, local_path} ->
         # Update recording with local path
-        {:ok, recording} = Calls.update_recording(recording, %{
-          local_path: local_path,
-          status: "downloaded"
-        })
+        {:ok, recording} =
+          Calls.update_recording(recording, %{
+            local_path: local_path,
+            status: "downloaded"
+          })
 
         Logger.info("Download completed", recording_id: recording_id, path: local_path)
 

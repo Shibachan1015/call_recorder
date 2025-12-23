@@ -12,94 +12,126 @@ defmodule CallRecorderWeb.CallsLive.Show do
       Phoenix.PubSub.subscribe(CallRecorder.PubSub, "call:#{id}")
     end
 
-    {:ok, assign(socket, call: call)}
+    {:ok,
+     socket
+     |> assign(:page_title, "通話詳細")
+     |> assign(:call, call)}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="container mx-auto px-4 py-8">
-      <.link navigate={~p"/calls"} class="text-indigo-600 hover:underline mb-4 inline-block">
-        &larr; 一覧に戻る
-      </.link>
-
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <div class="flex justify-between items-start mb-4">
-          <h1 class="text-2xl font-bold">通話詳細</h1>
-          <.status_badge status={@call.status} />
+    <Layouts.app flash={@flash}>
+      <div class="space-y-6">
+        <div class="flex items-center gap-4">
+          <.link navigate={~p"/calls"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-arrow-left" class="size-4" /> 一覧に戻る
+          </.link>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 mb-6">
-          <div>
-            <dt class="text-sm font-medium text-gray-500">発信元</dt>
-            <dd class="mt-1 text-lg text-gray-900"><%= @call.from_number || "-" %></dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">着信先</dt>
-            <dd class="mt-1 text-lg text-gray-900"><%= @call.to_number || "-" %></dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">日時</dt>
-            <dd class="mt-1 text-lg text-gray-900">
-              <%= format_datetime(@call.inserted_at) %>
-            </dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">通話SID</dt>
-            <dd class="mt-1 text-sm text-gray-600 font-mono"><%= @call.call_sid %></dd>
+        <div class="card bg-base-100 shadow">
+          <div class="card-body">
+            <div class="flex justify-between items-start">
+              <h1 class="card-title text-2xl">通話詳細</h1>
+              <.status_badge status={@call.status} />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+              <div>
+                <div class="text-sm text-base-content/60">発信元</div>
+                <div class="text-lg font-medium">{@call.from_number || "-"}</div>
+              </div>
+              <div>
+                <div class="text-sm text-base-content/60">着信先</div>
+                <div class="text-lg font-medium">{@call.to_number || "-"}</div>
+              </div>
+              <div>
+                <div class="text-sm text-base-content/60">日時</div>
+                <div class="text-lg font-medium">{format_datetime(@call.inserted_at)}</div>
+              </div>
+              <div>
+                <div class="text-sm text-base-content/60">通話SID</div>
+                <div class="text-sm font-mono text-base-content/70">{@call.call_sid}</div>
+              </div>
+            </div>
+
+            <div :if={String.contains?(@call.status, "failed")} class="mt-4">
+              <button phx-click="reprocess" class="btn btn-primary">
+                <.icon name="hero-arrow-path" class="size-4" /> 再処理
+              </button>
+            </div>
           </div>
         </div>
 
-        <button
-          :if={String.contains?(@call.status, "failed")}
-          phx-click="reprocess"
-          class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700"
-        >
-          再処理
-        </button>
-      </div>
-
-      <!-- Recording Player -->
-      <div :if={recording = List.first(@call.recordings)} class="bg-white shadow rounded-lg p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4">録音</h2>
-        <audio :if={recording.local_path} controls class="w-full">
-          <source src={~p"/recordings/#{recording.recording_sid}"} type="audio/wav" />
-          お使いのブラウザは音声再生に対応していません。
-        </audio>
-        <p :if={!recording.local_path} class="text-gray-500">録音ファイルがありません</p>
-        <p class="text-sm text-gray-500 mt-2">
-          長さ: <%= format_duration(recording.duration) %>
-        </p>
-      </div>
-
-      <!-- Transcript -->
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4">文字起こし</h2>
-        <div :if={@call.transcript} class="prose max-w-none">
-          <p class="text-gray-700 whitespace-pre-wrap"><%= @call.transcript.full_text %></p>
-        </div>
-        <p :if={!@call.transcript} class="text-gray-500">文字起こしがありません</p>
-      </div>
-
-      <!-- Summary -->
-      <div class="bg-white shadow rounded-lg p-6">
-        <h2 class="text-xl font-semibold mb-4">要約</h2>
-        <div :if={@call.summary}>
-          <p class="text-gray-700 mb-4"><%= @call.summary.summary_text %></p>
-
-          <div :if={actions = get_actions(@call.summary)} class="mt-4">
-            <h3 class="font-medium text-gray-900 mb-2">アクションアイテム:</h3>
-            <ul class="list-disc list-inside text-gray-700 space-y-1">
-              <li :for={action <- actions}><%= action %></li>
-            </ul>
+        <div :if={recording = List.first(@call.recordings)} class="card bg-base-100 shadow">
+          <div class="card-body">
+            <h2 class="card-title">録音</h2>
+            <audio :if={recording.local_path} controls class="w-full">
+              <source src={~p"/recordings/#{recording.recording_sid}"} type="audio/wav" />
+              お使いのブラウザは音声再生に対応していません。
+            </audio>
+            <p :if={!recording.local_path} class="text-base-content/60">
+              録音ファイルがありません
+            </p>
+            <p class="text-sm text-base-content/60 mt-2">
+              長さ: {format_duration(recording.duration)}
+            </p>
           </div>
-          <p :if={!get_actions(@call.summary)} class="text-sm text-gray-500">
-            アクションアイテムはありません
-          </p>
         </div>
-        <p :if={!@call.summary} class="text-gray-500">要約がありません</p>
+
+        <div class="card bg-base-100 shadow">
+          <div class="card-body">
+            <div class="flex justify-between items-center">
+              <h2 class="card-title">文字起こし</h2>
+              <a
+                :if={@call.transcript}
+                href={~p"/calls/#{@call.id}/export/transcript"}
+                class="btn btn-outline btn-sm"
+                download
+              >
+                <.icon name="hero-arrow-down-tray" class="size-4" /> TXTダウンロード
+              </a>
+            </div>
+            <div :if={@call.transcript} class="prose max-w-none mt-4">
+              <p class="whitespace-pre-wrap">{@call.transcript.full_text}</p>
+            </div>
+            <p :if={!@call.transcript} class="text-base-content/60">
+              文字起こしがありません
+            </p>
+          </div>
+        </div>
+
+        <div class="card bg-base-100 shadow">
+          <div class="card-body">
+            <div class="flex justify-between items-center">
+              <h2 class="card-title">要約</h2>
+              <a
+                :if={@call.summary}
+                href={~p"/calls/#{@call.id}/export/summary"}
+                class="btn btn-outline btn-sm"
+                download
+              >
+                <.icon name="hero-arrow-down-tray" class="size-4" /> PDFダウンロード
+              </a>
+            </div>
+            <div :if={@call.summary} class="mt-4">
+              <p class="mb-4">{@call.summary.summary_text}</p>
+
+              <div :if={actions = get_actions(@call.summary)} class="mt-4">
+                <h3 class="font-medium mb-2">アクションアイテム:</h3>
+                <ul class="list-disc list-inside space-y-1">
+                  <li :for={action <- actions}>{action}</li>
+                </ul>
+              </div>
+              <p :if={!get_actions(@call.summary)} class="text-sm text-base-content/60">
+                アクションアイテムはありません
+              </p>
+            </div>
+            <p :if={!@call.summary} class="text-base-content/60">要約がありません</p>
+          </div>
+        </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 
@@ -138,40 +170,6 @@ defmodule CallRecorderWeb.CallsLive.Show do
     {:noreply, assign(socket, call: call)}
   end
 
-  defp status_badge(assigns) do
-    color_class =
-      case assigns.status do
-        "completed" -> "bg-green-100 text-green-800"
-        s when s in ["failed", "transcription_failed", "summarization_failed", "download_failed"] ->
-          "bg-red-100 text-red-800"
-        "pending" -> "bg-gray-100 text-gray-800"
-        _ -> "bg-yellow-100 text-yellow-800"
-      end
-
-    assigns = assign(assigns, :color_class, color_class)
-
-    ~H"""
-    <span class={"px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full #{@color_class}"}>
-      <%= status_label(@status) %>
-    </span>
-    """
-  end
-
-  defp status_label("pending"), do: "待機中"
-  defp status_label("recording"), do: "録音中"
-  defp status_label("transcribing"), do: "文字起こし中"
-  defp status_label("summarizing"), do: "要約中"
-  defp status_label("completed"), do: "完了"
-  defp status_label("failed"), do: "失敗"
-  defp status_label("download_failed"), do: "DL失敗"
-  defp status_label("transcription_failed"), do: "文字起こし失敗"
-  defp status_label("summarization_failed"), do: "要約失敗"
-  defp status_label(status), do: status
-
-  defp format_datetime(datetime) do
-    Calendar.strftime(datetime, "%Y-%m-%d %H:%M:%S")
-  end
-
   defp format_duration(nil), do: "-"
 
   defp format_duration(seconds) do
@@ -180,7 +178,8 @@ defmodule CallRecorderWeb.CallsLive.Show do
     "#{minutes}:#{String.pad_leading(Integer.to_string(secs), 2, "0")}"
   end
 
-  defp get_actions(%{actions_json: %{"actions" => actions}}) when is_list(actions) and length(actions) > 0 do
+  defp get_actions(%{actions_json: %{"actions" => actions}})
+       when is_list(actions) and length(actions) > 0 do
     actions
   end
 

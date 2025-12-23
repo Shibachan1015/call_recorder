@@ -13,12 +13,12 @@ config :call_recorder, :twilio,
   auth_token: System.get_env("TWILIO_AUTH_TOKEN")
 
 # OpenAI configuration (required in all environments)
-config :call_recorder, :openai,
-  api_key: System.get_env("OPENAI_API_KEY")
+config :call_recorder, :openai, api_key: System.get_env("OPENAI_API_KEY")
 
 # Recording storage directory
-config :call_recorder, :recordings_dir,
-  System.get_env("RECORDINGS_DIR") || Path.expand("../priv/recordings", __DIR__)
+config :call_recorder,
+       :recordings_dir,
+       System.get_env("RECORDINGS_DIR") || Path.expand("../priv/recordings", __DIR__)
 
 # ## Using releases
 #

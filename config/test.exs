@@ -6,7 +6,7 @@ import Config
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
 config :call_recorder, CallRecorder.Repo,
-  username: "postgres",
+  username: "takashiba",
   password: "postgres",
   hostname: "localhost",
   database: "call_recorder_test#{System.get_env("MIX_TEST_PARTITION")}",
@@ -16,7 +16,7 @@ config :call_recorder, CallRecorder.Repo,
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
 config :call_recorder, CallRecorderWeb.Endpoint,
-  http: [ip: {127, 0, 0, 1}, port: 4002],
+  http: [ip: {127, 0, 0, 1}, port: 4012],
   secret_key_base: "Qg7TSQayaSlKqXA4DMcfFndMoU0dgzqgJIzVh34IbiZdDSlLhzPehQ09w03U6TpN",
   server: false
 

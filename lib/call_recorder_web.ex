@@ -86,6 +86,8 @@ defmodule CallRecorderWeb do
       import Phoenix.HTML
       # Core UI components
       import CallRecorderWeb.CoreComponents
+      # Call-specific components
+      import CallRecorderWeb.CallComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

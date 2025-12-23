@@ -35,37 +35,26 @@ defmodule CallRecorderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
+    <header class="navbar bg-base-100 shadow-lg px-4 sm:px-6 lg:px-8">
       <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
+        <.link navigate={~p"/"} class="flex items-center gap-2">
+          <.icon name="hero-phone" class="size-6 text-primary" />
+          <span class="text-lg font-bold">通話録音システム</span>
+        </.link>
       </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://hexdocs.pm/phoenix/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
+      <nav class="flex-none">
+        <ul class="menu menu-horizontal px-1">
+          <li><.link navigate={~p"/"} class="btn btn-ghost">ダッシュボード</.link></li>
+          <li><.link navigate={~p"/calls"} class="btn btn-ghost">通話一覧</.link></li>
         </ul>
+      </nav>
+      <div class="flex-none ml-4">
+        <.theme_toggle />
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
+    <main class="container mx-auto px-4 py-8">
+      {render_slot(@inner_block)}
     </main>
 
     <.flash_group flash={@flash} />

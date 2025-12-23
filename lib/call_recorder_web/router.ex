@@ -31,11 +31,16 @@ defmodule CallRecorderWeb.Router do
   scope "/", CallRecorderWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    # Dashboard (home)
+    live "/", DashboardLive, :index
 
     # Call management LiveViews
     live "/calls", CallsLive.Index, :index
     live "/calls/:id", CallsLive.Show, :show
+
+    # Export routes
+    get "/calls/:call_id/export/transcript", ExportController, :transcript_txt
+    get "/calls/:call_id/export/summary", ExportController, :summary_pdf
 
     # Recording file serving
     get "/recordings/:recording_sid", RecordingController, :show

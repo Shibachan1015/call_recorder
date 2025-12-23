@@ -65,8 +65,7 @@ defmodule CallRecorder.Workers.TranscribeWorker do
       form =
         {:multipart,
          [
-           {:file, audio_binary,
-            {"form-data", [name: "file", filename: filename]},
+           {:file, audio_binary, {"form-data", [name: "file", filename: filename]},
             [{"content-type", "audio/wav"}]},
            {"model", "whisper-1"},
            {"response_format", "verbose_json"},

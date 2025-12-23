@@ -1,8 +1,9 @@
 defmodule CallRecorderWeb.PageControllerTest do
   use CallRecorderWeb.ConnCase
 
-  test "GET /", %{conn: conn} do
+  test "GET / redirects to dashboard LiveView", %{conn: conn} do
     conn = get(conn, ~p"/")
-    assert html_response(conn, 200) =~ "Peace of mind from prototype to production"
+    # Dashboard LiveView now handles the root path
+    assert html_response(conn, 200) =~ "通話録音ダッシュボード"
   end
 end
